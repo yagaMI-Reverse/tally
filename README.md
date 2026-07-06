@@ -50,8 +50,20 @@ curl -H "Authorization: Token <token>" localhost:8000/api/transactions/summary/
 
 Browsable API at `/api/` (log in via `/api-auth/login/`), Django admin at `/admin/`.
 
+## Deploy (Render — one-click blueprint)
+
+Ships production-ready: env-driven config, `gunicorn`, WhiteNoise static, Postgres via `DATABASE_URL`, and a `render.yaml` blueprint that provisions a free web service **+** a free Postgres and wires them together.
+
+1. Push this repo to GitHub (done: `github.com/yagaMI-Reverse/tally`).
+2. Render → **New → Blueprint** → point at the repo → it reads `render.yaml`.
+3. Render runs `build.sh` (install → collectstatic → migrate → seed) and starts `gunicorn tally.wsgi`.
+
+The build seeds the demo user, so the deployed API answers immediately.
+`Procfile` + `runtime.txt` make it portable to Railway/Heroku-style hosts too.
+
 ## Production notes
 
-- **PostgreSQL:** swap `DATABASES.default.ENGINE` to `django.db.backends.postgresql`; all aggregations are ORM-level and portable. Add an index on `(account, occurred_on)` — already declared on the model.
+- **PostgreSQL:** enabled automatically when `DATABASE_URL` is set (`dj-database-url`); SQLite locally. All aggregations are ORM-level and portable; the `(account, occurred_on)` index is declared on the model.
 - **Celery:** point `CELERY_BROKER_URL` at Redis, drop `CELERY_TASK_ALWAYS_EAGER`, run a worker + Beat for the nightly rollup.
 - **Auth:** DRF TokenAuth here; JWT (`djangorestframework-simplejwt`) is a drop-in swap.
+- **Security:** `DEBUG=false` turns on SSL redirect, secure cookies, and HSTS-friendly proxy header handling; `SECRET_KEY`/`ALLOWED_HOSTS` come from the environment.

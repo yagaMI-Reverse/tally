@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: tally-api
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn tally.wsgi:application"
+    envVars:
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tally-db
+          property: connectionString
+databases:
+  - name: tally-db
+    plan: free
