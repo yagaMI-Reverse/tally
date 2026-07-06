@@ -1,0 +1,24 @@
+# Pings the Render-hosted API so the free-tier instance never spins down.
+# Same pattern as the DocuChat repo: GitHub Actions minutes are free on
+# public repos, and 10-minute granularity sits inside Render's idle window.
+name: keep-warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping API root
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -m 90 https://tally-api-jv1o.onrender.com/ || true)
+          echo "root -> $code"
+          if [ "$code" != "200" ]; then
+            sleep 20
+            code=$(curl -s -o /dev/null -w "%{http_code}" -m 90 https://tally-api-jv1o.onrender.com/ || true)
+            echo "retry -> $code"
+          fi
